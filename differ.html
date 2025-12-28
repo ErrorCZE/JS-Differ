@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JavaScript Code Differ</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      background: #0d1117;
+      color: #c9d1d9;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      color: #58a6ff;
+      margin-bottom: 20px;
+      font-size: 24px;
+    }
+
+    .file-selector {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #8b949e;
+      font-size: 14px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      padding: 8px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      font-size: 14px;
+    }
+
+    button {
+      background: #238636;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #2ea043;
+    }
+
+    button:disabled {
+      background: #21262d;
+      color: #484f58;
+      cursor: not-allowed;
+    }
+
+    .diff-container {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .diff-header {
+      background: #161b22;
+      padding: 12px 16px;
+      border-bottom: 1px solid #30363d;
+      font-weight: 600;
+    }
+
+    .diff-content {
+      display: flex;
+      overflow-x: auto;
+    }
+
+    .diff-side {
+      flex: 1;
+      min-width: 50%;
+    }
+
+    .diff-side-header {
+      background: #161b22;
+      padding: 8px 16px;
+      border-bottom: 1px solid #30363d;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .line-wrapper {
+      display: flex;
+      font-size: 12px;
+      line-height: 20px;
+    }
+
+    .line-number {
+      min-width: 50px;
+      padding: 0 10px;
+      text-align: right;
+      color: #6e7681;
+      background: #0d1117;
+      user-select: none;
+      border-right: 1px solid #30363d;
+    }
+
+    .line-content {
+      flex: 1;
+      padding: 0 10px;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .line-added {
+      background: #033a16;
+    }
+
+    .line-added .line-number {
+      background: #033a16;
+    }
+
+    .line-removed {
+      background: #3f1621;
+    }
+
+    .line-removed .line-number {
+      background: #3f1621;
+    }
+
+    .line-modified {
+      background: #3d2800;
+    }
+
+    .line-modified .line-number {
+      background: #3d2800;
+    }
+
+    .line-unchanged {
+      background: #0d1117;
+    }
+
+    .highlight-added {
+      background: #23863a;
+      padding: 2px 0;
+    }
+
+    .highlight-removed {
+      background: #da3633;
+      padding: 2px 0;
+    }
+
+    .highlight-modified {
+      background: #9e6a03;
+      padding: 2px 0;
+    }
+
+    .empty-line {
+      background: #161b22;
+    }
+
+    .empty-line .line-content {
+      color: #6e7681;
+      font-style: italic;
+    }
+
+    .function-separator {
+      background: #161b22;
+      padding: 8px 16px;
+      border-top: 2px solid #30363d;
+      border-bottom: 2px solid #30363d;
+      font-weight: 600;
+      color: #58a6ff;
+      margin-top: 10px;
+    }
+
+    .stats {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 30px;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-label {
+      color: #8b949e;
+    }
+
+    .stat-value {
+      font-weight: 600;
+      font-size: 18px;
+    }
+
+    .stat-added {
+      color: #3fb950;
+    }
+
+    .stat-removed {
+      color: #f85149;
+    }
+
+    .stat-modified {
+      color: #d29922;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>JavaScript Code Differ</h1>
+
+    <div class="file-selector">
+      <div class="input-group">
+        <label>Old File (weapon_builder_TARKOV_V2.js)</label>
+        <input type="file" id="oldFile" accept=".js">
+      </div>
+      <div class="input-group">
+        <label>New File (weapon_builder_TARKOV_V2 - kopie.js)</label>
+        <input type="file" id="newFile" accept=".js">
+      </div>
+      <button id="diffBtn" disabled>Generate Diff</button>
+    </div>
+
+    <div id="stats"></div>
+    <div id="output"></div>
+  </div>
+
+  <script>
+    const oldFileInput = document.getElementById('oldFile');
+    const newFileInput = document.getElementById('newFile');
+    const diffBtn = document.getElementById('diffBtn');
+    const output = document.getElementById('output');
+    const statsDiv = document.getElementById('stats');
+
+    let oldFileContent = null;
+    let newFileContent = null;
+
+    oldFileInput.addEventListener('change', (e) => {
+      readFile(e.target.files[0], (content) => {
+        oldFileContent = content;
+        checkReady();
+      });
+    });
+
+    newFileInput.addEventListener('change', (e) => {
+      readFile(e.target.files[0], (content) => {
+        newFileContent = content;
+        checkReady();
+      });
+    });
+
+    function readFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => callback(e.target.result);
+      reader.readAsText(file);
+    }
+
+    function checkReady() {
+      diffBtn.disabled = !(oldFileContent && newFileContent);
+    }
+
+    diffBtn.addEventListener('click', () => {
+      generateDiff(oldFileContent, newFileContent);
+    });
+
+    function removeComments(code) {
+      // Keep comments for now, remove them selectively later
+      return code
+        .split('\n')
+        .map(line => line.replace(/\t/g, '    '))
+        .join('\n');
+    }
+
+    function extractFunctions(code) {
+      const blocks = [];
+      const lines = code.split('\n');
+      let currentBlock = null;
+      let braceCount = 0;
+      let inBlock = false;
+      let parenCount = 0;
+      let bracketCount = 0;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        // Skip empty lines and pure comments when not in a block
+        if (!inBlock && (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('/*'))) continue;
+
+        // Import/Export statements
+        if (!inBlock && (trimmed.startsWith('import ') || trimmed.startsWith('export '))) {
+          const match = trimmed.match(/(?:import|export)\s+(?:{[^}]+}|[\w*]+|\*)/);
+          const name = match ? match[0] : trimmed.substring(0, 40);
+          blocks.push({
+            name: name,
+            type: 'import',
+            startLine: i,
+            endLine: i,
+            lines: [lines[i]]
+          });
+          continue;
+        }
+
+        // Class declarations
+        if (!inBlock && trimmed.match(/^class\s+\w+/)) {
+          const nameMatch = trimmed.match(/^class\s+(\w+)/);
+          currentBlock = {
+            name: nameMatch[1],
+            type: 'class',
+            startLine: i,
+            lines: []
+          };
+          inBlock = true;
+          braceCount = 0;
+        }
+
+        // Control flow blocks (if/else/for/while/try/catch/switch)
+        if (!inBlock && (
+            trimmed.match(/^if\s*\(/) ||
+            trimmed.match(/^else\s*if\s*\(/) ||
+            trimmed.match(/^else\s*{?$/) ||
+            trimmed.match(/^for\s*\(/) ||
+            trimmed.match(/^while\s*\(/) ||
+            trimmed.match(/^do\s*{/) ||
+            trimmed.match(/^switch\s*\(/) ||
+            trimmed.match(/^try\s*{/) ||
+            trimmed.match(/^catch\s*\(/)
+          )) {
+          let blockName = 'control-block';
+          const ifMatch = trimmed.match(/^if\s*\(([^)]+)\)/);
+          const forMatch = trimmed.match(/^for\s*\(([^)]+)\)/);
+          const whileMatch = trimmed.match(/^while\s*\(([^)]+)\)/);
+
+          if (ifMatch) {
+            blockName = `if (${ifMatch[1].trim().substring(0, 30)})`;
+          } else if (forMatch) {
+            const forCond = forMatch[1].substring(0, 30);
+            blockName = `for (${forCond}${forMatch[1].length > 30 ? '...' : ''})`;
+          } else if (whileMatch) {
+            blockName = `while (${whileMatch[1].trim().substring(0, 30)})`;
+          } else if (trimmed.match(/^else\s*if/)) {
+            const elseIfMatch = trimmed.match(/^else\s*if\s*\(([^)]+)\)/);
+            blockName = `else if (${elseIfMatch[1].trim().substring(0, 30)})`;
+          } else if (trimmed.startsWith('else')) {
+            blockName = 'else';
+          } else if (trimmed.startsWith('try')) {
+            blockName = 'try';
+          } else if (trimmed.startsWith('catch')) {
+            const catchMatch = trimmed.match(/^catch\s*\(([^)]+)\)/);
+            blockName = catchMatch ? `catch (${catchMatch[1]})` : 'catch';
+          } else if (trimmed.startsWith('switch')) {
+            const switchMatch = trimmed.match(/^switch\s*\(([^)]+)\)/);
+            blockName = `switch (${switchMatch[1].trim().substring(0, 30)})`;
+          } else if (trimmed.startsWith('do')) {
+            blockName = 'do-while';
+          }
+
+          currentBlock = {
+            name: blockName,
+            type: 'control',
+            startLine: i,
+            lines: []
+          };
+          inBlock = true;
+          braceCount = 0;
+          parenCount = 0;
+        }
+
+        // Variable declarations (including multi-line objects/arrays)
+        if (!inBlock && trimmed.match(/^(let|const|var)\s+\w+/)) {
+          const nameMatch = trimmed.match(/^(let|const|var)\s+(\w+)/);
+          if (nameMatch) {
+            currentBlock = {
+              name: nameMatch[2],
+              type: 'variable',
+              startLine: i,
+              lines: []
+            };
+            inBlock = true;
+            braceCount = 0;
+            parenCount = 0;
+            bracketCount = 0;
+          }
+        }
+
+        // Function declarations (all variants)
+        if (!inBlock && (
+            trimmed.match(/^function\s+\w+/) ||
+            trimmed.match(/^async\s+function\s+\w+/) ||
+            trimmed.match(/^const\s+\w+\s*=\s*function/) ||
+            trimmed.match(/^const\s+\w+\s*=\s*async\s+function/) ||
+            trimmed.match(/^const\s+\w+\s*=\s*\([^)]*\)\s*=>/) ||
+            trimmed.match(/^const\s+\w+\s*=\s*async\s*\([^)]*\)\s*=>/) ||
+            trimmed.match(/^const\s+\w+\s*=\s*\w+\s*=>/) ||
+            trimmed.match(/^let\s+\w+\s*=\s*function/) ||
+            trimmed.match(/^let\s+\w+\s*=\s*\([^)]*\)\s*=>/) ||
+            trimmed.match(/^var\s+\w+\s*=\s*function/) ||
+            trimmed.match(/^\w+\s*:\s*function/) ||
+            trimmed.match(/^\w+\s*:\s*\([^)]*\)\s*=>/) ||
+            trimmed.match(/^async\s+\w+\s*\(/)
+          )) {
+          const nameMatch = trimmed.match(/function\s+(\w+)/) ||
+            trimmed.match(/^async\s+function\s+(\w+)/) ||
+            trimmed.match(/^(const|let|var)\s+(\w+)\s*=/) ||
+            trimmed.match(/^async\s+(\w+)\s*\(/) ||
+            trimmed.match(/^(\w+)\s*:/);
+          currentBlock = {
+            name: nameMatch ? (nameMatch[2] || nameMatch[1]) : 'anonymous',
+            type: 'function',
+            startLine: i,
+            lines: []
+          };
+          inBlock = true;
+          braceCount = 0;
+          parenCount = 0;
+        }
+
+        // Method declarations in classes/objects
+        if (!inBlock && trimmed.match(/^\w+\s*\([^)]*\)\s*{/)) {
+          const nameMatch = trimmed.match(/^(\w+)\s*\(/);
+          if (nameMatch && !trimmed.startsWith('if') && !trimmed.startsWith('for') &&
+            !trimmed.startsWith('while') && !trimmed.startsWith('switch')) {
+            currentBlock = {
+              name: nameMatch[1],
+              type: 'method',
+              startLine: i,
+              lines: []
+            };
+            inBlock = true;
+            braceCount = 0;
+          }
+        }
+
+        if (inBlock) {
+          currentBlock.lines.push(lines[i]);
+
+          // Count braces, parentheses, and brackets
+          for (const char of line) {
+            if (char === '{') braceCount++;
+            if (char === '}') braceCount--;
+            if (char === '(') parenCount++;
+            if (char === ')') parenCount--;
+            if (char === '[') bracketCount++;
+            if (char === ']') bracketCount--;
+          }
+
+          // Check if block is complete
+          const hasClosingBrace = braceCount === 0 && line.includes('}');
+          const hasSemicolon = trimmed.endsWith(';');
+          const isSimpleAssignment = currentBlock.type === 'variable' &&
+            !trimmed.includes('{') &&
+            !trimmed.includes('[') &&
+            hasSemicolon;
+
+          // For control blocks, check if it's a single-line statement without braces
+          const isSingleLineControl = currentBlock.type === 'control' &&
+            braceCount === 0 &&
+            !trimmed.includes('{') &&
+            i > currentBlock.startLine;
+
+          if (hasClosingBrace || isSimpleAssignment || isSingleLineControl ||
+            (currentBlock.type === 'variable' && braceCount === 0 && bracketCount === 0 &&
+              hasSemicolon && parenCount === 0)) {
+            currentBlock.endLine = i;
+            blocks.push(currentBlock);
+            currentBlock = null;
+            inBlock = false;
+          }
+        }
+      }
+
+      // Capture any remaining block
+      if (currentBlock) {
+        currentBlock.endLine = lines.length - 1;
+        blocks.push(currentBlock);
+      }
+
+      return blocks;
+    }
+
+    function computeLineDiff(oldLines, newLines) {
+      // Smarter normalization that preserves structure
+      const normalizeForComparison = (line) => {
+        const leadingSpaces = line.match(/^(\s*)/)[0];
+        const indentLevel = Math.floor(leadingSpaces.length / 4);
+        const normalizedIndent = '    '.repeat(indentLevel);
+        const content = line.trim()
+          .replace(/\/\/.*$/, '') // Remove inline comments
+          .replace(/\s+/g, ' ') // Normalize spaces
+          .trim();
+        return content ? normalizedIndent + content : '';
+      };
+
+      const oldNormalized = oldLines.map(normalizeForComparison);
+      const newNormalized = newLines.map(normalizeForComparison);
+
+      // Create a map of line content to indices for move detection
+      const oldLineMap = new Map();
+      const newLineMap = new Map();
+
+      oldNormalized.forEach((line, idx) => {
+        if (line.trim()) {
+          if (!oldLineMap.has(line)) oldLineMap.set(line, []);
+          oldLineMap.get(line).push(idx);
+        }
+      });
+
+      newNormalized.forEach((line, idx) => {
+        if (line.trim()) {
+          if (!newLineMap.has(line)) newLineMap.set(line, []);
+          newLineMap.get(line).push(idx);
+        }
+      });
+
+      // Standard LCS algorithm
+      const dp = Array(oldNormalized.length + 1).fill(null).map(() =>
+        Array(newNormalized.length + 1).fill(0)
+      );
+
+      for (let i = 1; i <= oldNormalized.length; i++) {
+        for (let j = 1; j <= newNormalized.length; j++) {
+          if (oldNormalized[i - 1] === newNormalized[j - 1]) {
+            dp[i][j] = dp[i - 1][j - 1] + 1;
+          } else {
+            dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+          }
+        }
+      }
+
+      const diff = [];
+      let i = oldNormalized.length;
+      let j = newNormalized.length;
+
+      while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && oldNormalized[i - 1] === newNormalized[j - 1]) {
+          diff.unshift({
+            type: 'unchanged',
+            oldLine: i - 1,
+            newLine: j - 1
+          });
+          i--;
+          j--;
+        } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+          // Check if this is a moved line
+          const newLineContent = newNormalized[j - 1];
+          const isMoved = oldLineMap.has(newLineContent) &&
+            !diff.some(d => d.type === 'unchanged' &&
+              oldNormalized[d.oldLine] === newLineContent);
+
+          diff.unshift({
+            type: isMoved ? 'moved-to' : 'added',
+            newLine: j - 1,
+            movedFrom: isMoved ? oldLineMap.get(newLineContent)[0] : undefined
+          });
+          j--;
+        } else if (i > 0) {
+          // Check if this is a moved line
+          const oldLineContent = oldNormalized[i - 1];
+          const isMoved = newLineMap.has(oldLineContent) &&
+            !diff.some(d => d.type === 'unchanged' &&
+              newNormalized[d.newLine] === oldLineContent);
+
+          diff.unshift({
+            type: isMoved ? 'moved-from' : 'removed',
+            oldLine: i - 1,
+            movedTo: isMoved ? newLineMap.get(oldLineContent)[0] : undefined
+          });
+          i--;
+        }
+      }
+
+      return diff;
+    }
+
+    function addContextLines(diff, contextSize = 5) {
+      const result = [];
+      const processedIndices = new Set();
+
+      for (let i = 0; i < diff.length; i++) {
+        if (diff[i].type !== 'unchanged' || processedIndices.has(i)) {
+          if (!processedIndices.has(i)) {
+            // Add context before
+            const contextStart = Math.max(0, i - contextSize);
+            for (let j = contextStart; j < i; j++) {
+              if (diff[j].type === 'unchanged' && !processedIndices.has(j)) {
+                result.push({
+                  ...diff[j],
+                  isContext: true
+                });
+                processedIndices.add(j);
+              }
+            }
+
+            // Add the change
+            result.push(diff[i]);
+            processedIndices.add(i);
+
+            // Look ahead for nearby changes
+            let k = i + 1;
+            while (k < diff.length && k - i <= contextSize * 2) {
+              if (!processedIndices.has(k)) {
+                result.push(diff[k].type === 'unchanged' ? {
+                  ...diff[k],
+                  isContext: true
+                } : diff[k]);
+                processedIndices.add(k);
+              }
+              if (diff[k].type !== 'unchanged') {
+                i = k;
+              }
+              k++;
+            }
+
+            // Add context after
+            const contextEnd = Math.min(diff.length, i + contextSize + 1);
+            for (let j = i + 1; j < contextEnd; j++) {
+              if (diff[j].type === 'unchanged' && !processedIndices.has(j)) {
+                result.push({
+                  ...diff[j],
+                  isContext: true
+                });
+                processedIndices.add(j);
+              }
+            }
+          }
+        }
+      }
+
+      return result.length > 0 ? result : diff;
+    }
+
+    function computeSimilarity(str1, str2) {
+      // Compute similarity score between two strings (0-1)
+      const len1 = str1.length;
+      const len2 = str2.length;
+      const maxLen = Math.max(len1, len2);
+
+      if (maxLen === 0) return 1.0;
+
+      let matches = 0;
+      const minLen = Math.min(len1, len2);
+
+      for (let i = 0; i < minLen; i++) {
+        if (str1[i] === str2[i]) matches++;
+      }
+
+      return matches / maxLen;
+    }
+
+    function computeCharDiff(oldStr, newStr) {
+      const oldChars = oldStr.split('');
+      const newChars = newStr.split('');
+      const dp = Array(oldChars.length + 1).fill(null).map(() =>
+        Array(newChars.length + 1).fill(0)
+      );
+
+      for (let i = 1; i <= oldChars.length; i++) {
+        for (let j = 1; j <= newChars.length; j++) {
+          if (oldChars[i - 1] === newChars[j - 1]) {
+            dp[i][j] = dp[i - 1][j - 1] + 1;
+          } else {
+            dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+          }
+        }
+      }
+
+      const diff = [];
+      let i = oldChars.length;
+      let j = newChars.length;
+
+      while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && oldChars[i - 1] === newChars[j - 1]) {
+          diff.unshift({
+            type: 'same',
+            char: oldChars[i - 1]
+          });
+          i--;
+          j--;
+        } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+          diff.unshift({
+            type: 'added',
+            char: newChars[j - 1]
+          });
+          j--;
+        } else if (i > 0) {
+          diff.unshift({
+            type: 'removed',
+            char: oldChars[i - 1]
+          });
+          i--;
+        }
+      }
+
+      return diff;
+    }
+
+
+
+
+    function highlightChanges(oldLine, newLine) {
+      const oldTrimmed = oldLine.trim();
+      const newTrimmed = newLine.trim();
+
+      // If lines are very different, don't highlight character-by-character
+      const similarity = computeSimilarity(oldTrimmed, newTrimmed);
+      if (similarity < 0.3) {
+        return {
+          oldHtml: escapeHtml(oldTrimmed),
+          newHtml: escapeHtml(newTrimmed),
+          similarity
+        };
+      }
+
+      const charDiff = computeCharDiff(oldTrimmed, newTrimmed);
+
+      let oldHtml = '';
+      let newHtml = '';
+
+      for (const item of charDiff) {
+        const escaped = escapeHtml(item.char);
+
+        if (item.type === 'same') {
+          oldHtml += escaped;
+          newHtml += escaped;
+        } else if (item.type === 'removed') {
+          oldHtml += `<span class="highlight-removed">${escaped}</span>`;
+        } else if (item.type === 'added') {
+          newHtml += `<span class="highlight-added">${escaped}</span>`;
+        }
+      }
+
+      return {
+        oldHtml,
+        newHtml,
+        similarity
+      };
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/ /g, '&nbsp;');
+    }
+
+    function generateDiff(oldCode, newCode) {
+      const oldClean = removeComments(oldCode);
+      const newClean = removeComments(newCode);
+
+      const oldBlocks = extractFunctions(oldClean);
+      const newBlocks = extractFunctions(newClean);
+
+      let html = '';
+      let stats = {
+        added: 0,
+        removed: 0,
+        modified: 0,
+        moved: 0
+      };
+
+      // Create a map of blocks by name and type
+      const blockMap = new Map();
+      oldBlocks.forEach(b => {
+        const key = `${b.type}:${b.name}`;
+        blockMap.set(key, {
+          old: b
+        });
+      });
+      newBlocks.forEach(b => {
+        const key = `${b.type}:${b.name}`;
+        if (blockMap.has(key)) {
+          blockMap.get(key).new = b;
+        } else {
+          blockMap.set(key, {
+            new: b
+          });
+        }
+      });
+
+      // Sort blocks by their position in the old file, then new file
+      const sortedBlocks = Array.from(blockMap.entries()).sort((a, b) => {
+        const aOldLine = a[1].old?.startLine ?? Infinity;
+        const bOldLine = b[1].old?.startLine ?? Infinity;
+        if (aOldLine !== bOldLine) return aOldLine - bOldLine;
+        const aNewLine = a[1].new?.startLine ?? Infinity;
+        const bNewLine = b[1].new?.startLine ?? Infinity;
+        return aNewLine - bNewLine;
+      });
+
+      sortedBlocks.forEach(([key, blocks]) => {
+        const [type, name] = key.split(':');
+        const oldBlock = blocks.old;
+        const newBlock = blocks.new;
+
+        // Check if block has changes
+        let hasChanges = false;
+        let diff = [];
+
+        if (!oldBlock || !newBlock) {
+          hasChanges = true;
+        } else {
+          diff = addContextLines(computeLineDiff(oldBlock.lines, newBlock.lines), 2);
+          hasChanges = diff.some(item => item.type !== 'unchanged' && !item.isContext);
+        }
+
+        // Only render if there are changes
+        if (!hasChanges) return;
+
+        const typeLabels = {
+          'variable': 'Variable',
+          'function': 'Function',
+          'control': 'Control Block',
+          'class': 'Class',
+          'method': 'Method',
+          'import': 'Import'
+        };
+
+        const itemType = typeLabels[type] || 'Block';
+
+        html += `<div class="diff-container">`;
+        html += `<div class="function-separator">${itemType}: ${name}</div>`;
+        html += `<div class="diff-content">`;
+
+        if (!oldBlock) {
+          html += renderSide('Old (Not Present)', [], 'empty');
+          html += renderSide('New (Added)', newBlock.lines, 'added');
+          stats.added += newBlock.lines.length;
+        } else if (!newBlock) {
+          html += renderSide('Old (Removed)', oldBlock.lines, 'removed');
+          html += renderSide('New (Not Present)', [], 'empty');
+          stats.removed += oldBlock.lines.length;
+        } else {
+          const rendered = renderSideBySide(oldBlock.lines, newBlock.lines, diff);
+          html += rendered.html;
+          stats.added += rendered.added;
+          stats.removed += rendered.removed;
+          stats.modified += rendered.modified;
+          stats.moved += rendered.moved;
+        }
+
+        html += `</div></div>`;
+      });
+
+      statsDiv.innerHTML = `
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">Added:</span>
+                <span class="stat-value stat-added">+${stats.added}</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Removed:</span>
+                <span class="stat-value stat-removed">-${stats.removed}</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Modified:</span>
+                <span class="stat-value stat-modified">~${stats.modified}</span>
+            </div>
+            ${stats.moved > 0 ? `
+            <div class="stat-item">
+                <span class="stat-label">Moved:</span>
+                <span class="stat-value" style="color: #a371f7;">↕${stats.moved}</span>
+            </div>
+            ` : ''}
+        </div>
+    `;
+
+      output.innerHTML = html || '<div style="padding: 20px; text-align: center; color: #8b949e;">No differences found</div>';
+    }
+
+    function renderSide(title, lines, type) {
+      let html = `<div class="diff-side">`;
+      html += `<div class="diff-side-header">${title}</div>`;
+
+      if (type === 'empty') {
+        html += `<div class="line-wrapper empty-line">
+            <div class="line-number"></div>
+            <div class="line-content">No content</div>
+        </div>`;
+      } else {
+        lines.forEach((line, idx) => {
+          const escaped = escapeHtml(line);
+          html += `<div class="line-wrapper line-${type}">
+                <div class="line-number">${idx + 1}</div>
+                <div class="line-content">${escaped || '&nbsp;'}</div>
+            </div>`;
+        });
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    function renderSideBySide(oldLines, newLines, diff) {
+      let oldHtml = `<div class="diff-side"><div class="diff-side-header">Old Version</div>`;
+      let newHtml = `<div class="diff-side"><div class="diff-side-header">New Version</div>`;
+
+      let oldLineNum = 1;
+      let newLineNum = 1;
+      let stats = {
+        added: 0,
+        removed: 0,
+        modified: 0,
+        moved: 0
+      };
+
+      let i = 0;
+      while (i < diff.length) {
+        const item = diff[i];
+
+        if (item.type === 'unchanged') {
+          const line = oldLines[item.oldLine];
+          const escaped = escapeHtml(line);
+          const lineClass = item.isContext ? 'line-context' : 'line-unchanged';
+
+          oldHtml += `<div class="line-wrapper ${lineClass}">
+                <div class="line-number">${oldLineNum}</div>
+                <div class="line-content">${escaped || '&nbsp;'}</div>
+            </div>`;
+          newHtml += `<div class="line-wrapper ${lineClass}">
+                <div class="line-number">${newLineNum}</div>
+                <div class="line-content">${escaped || '&nbsp;'}</div>
+            </div>`;
+
+          oldLineNum++;
+          newLineNum++;
+          i++;
+        } else if (item.type === 'moved-from') {
+          const line = oldLines[item.oldLine];
+          const escaped = escapeHtml(line);
+
+          oldHtml += `<div class="line-wrapper" style="background: #3d2879;">
+                <div class="line-number" style="background: #3d2879;">${oldLineNum}</div>
+                <div class="line-content">↓ ${escaped || '&nbsp;'}</div>
+            </div>`;
+          newHtml += `<div class="line-wrapper empty-line">
+                <div class="line-number"></div>
+                <div class="line-content">&nbsp;</div>
+            </div>`;
+
+          stats.moved++;
+          oldLineNum++;
+          i++;
+        } else if (item.type === 'moved-to') {
+          const line = newLines[item.newLine];
+          const escaped = escapeHtml(line);
+
+          oldHtml += `<div class="line-wrapper empty-line">
+                <div class="line-number"></div>
+                <div class="line-content">&nbsp;</div>
+            </div>`;
+          newHtml += `<div class="line-wrapper" style="background: #3d2879;">
+                <div class="line-number" style="background: #3d2879;">${newLineNum}</div>
+                <div class="line-content">↑ ${escaped || '&nbsp;'}</div>
+            </div>`;
+
+          newLineNum++;
+          i++;
+        } else if (item.type === 'removed' && i + 1 < diff.length && diff[i + 1].type === 'added') {
+          // Potential modification
+          const oldLine = oldLines[item.oldLine];
+          const newLine = newLines[diff[i + 1].newLine];
+          const highlighted = highlightChanges(oldLine, newLine);
+
+          oldHtml += `<div class="line-wrapper line-modified">
+                <div class="line-number">${oldLineNum}</div>
+                <div class="line-content">${highlighted.oldHtml || '&nbsp;'}</div>
+            </div>`;
+          newHtml += `<div class="line-wrapper line-modified">
+                <div class="line-number">${newLineNum}</div>
+                <div class="line-content">${highlighted.newHtml || '&nbsp;'}</div>
+            </div>`;
+
+          stats.modified++;
+          oldLineNum++;
+          newLineNum++;
+          i += 2;
+        } else if (item.type === 'removed') {
+          const line = oldLines[item.oldLine];
+          const escaped = escapeHtml(line);
+
+          oldHtml += `<div class="line-wrapper line-removed">
+                <div class="line-number">${oldLineNum}</div>
+                <div class="line-content">${escaped || '&nbsp;'}</div>
+            </div>`;
+          newHtml += `<div class="line-wrapper empty-line">
+                <div class="line-number"></div>
+                <div class="line-content">&nbsp;</div>
+            </div>`;
+
+          stats.removed++;
+          oldLineNum++;
+          i++;
+        } else if (item.type === 'added') {
+          const line = newLines[item.newLine];
+          const escaped = escapeHtml(line);
+
+          oldHtml += `<div class="line-wrapper empty-line">
+                <div class="line-number"></div>
+                <div class="line-content">&nbsp;</div>
+            </div>`;
+          newHtml += `<div class="line-wrapper line-added">
+                <div class="line-number">${newLineNum}</div>
+                <div class="line-content">${escaped || '&nbsp;'}</div>
+            </div>`;
+
+          stats.added++;
+          newLineNum++;
+          i++;
+        }
+      }
+
+      oldHtml += `</div>`;
+      newHtml += `</div>`;
+
+      return {
+        html: oldHtml + newHtml,
+        ...stats
+      };
+    }
+  </script>
+</body>
+
+</html>
